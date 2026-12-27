@@ -1,13 +1,18 @@
 {
     $schema: 'https://docs.renovatebot.com/renovate-schema.json',
     extends: [
-        'local>nilsjr/renovate-config',
         'config:best-practices',
         ':semanticCommits',
         ':semanticCommitTypeAll(ci)',
         ':disableRateLimiting',
         ':automergeAll',
     ],
+    // Copied from the private nilsjr/renovate-config preset: Renovate cannot resolve a
+    // private preset from this public repository and stops all PRs when it tries.
+    reviewers: [
+        'nilsjr',
+    ],
+    timezone: 'Europe/Berlin',
     // The g00fy2/alpaquita-android base image in the Dockerfile FROM line is tracked by
     // Renovate's built-in docker manager; see the packageRule below for its versioning.
     customManagers: [
