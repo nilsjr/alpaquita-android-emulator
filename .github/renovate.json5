@@ -132,6 +132,14 @@
             semanticCommitType: 'fix',
         },
         {
+            description: 'Use "fix" for image-content updates (Android emulator and Maestro) so Renovate bumps trigger a release',
+            matchPackageNames: [
+                'android_emulator_version',
+                'mobile-dev-inc/maestro',
+            ],
+            semanticCommitType: 'fix',
+        },
+        {
             description: 'Group official Docker Build Tool and Actions',
             matchPackageNames: [
                 'docker/**',
