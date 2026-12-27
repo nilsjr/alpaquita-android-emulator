@@ -6,7 +6,7 @@ maestro_version=$1
 maestro_archive_path=/tmp/maestro.zip
 maestro_binary_path=/opt/maestro/bin/maestro
 
-curl -fsSL --retry 5 \
+curl -fsSL --retry 5 --retry-all-errors \
     "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${maestro_version}/maestro.zip" \
     -o "${maestro_archive_path}" \
     -w "Downloaded: %{url_effective}\n"

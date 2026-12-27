@@ -78,7 +78,8 @@ jobs:
       - name: "Install actionlint"
         id: install-actionlint
         run: |
-          bash <(curl -sL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) \
+          bash <(curl -fsSL --retry 5 --retry-all-errors \
+            https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) \
           ${{ env.ACTIONLINT_VERSION }}
 
       - name: "Run actionlint"

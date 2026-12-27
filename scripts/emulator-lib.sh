@@ -123,15 +123,19 @@ wait_for_boot() {
 }
 
 disable_animations() {
-    adb -s "${emulator_serial}" shell settings put global window_animation_scale 0.0
-    adb -s "${emulator_serial}" shell settings put global transition_animation_scale 0.0
-    adb -s "${emulator_serial}" shell settings put global animator_duration_scale 0.0
+    adb -s "${emulator_serial}" shell "
+        settings put global window_animation_scale 0.0 &&
+        settings put global transition_animation_scale 0.0 &&
+        settings put global animator_duration_scale 0.0
+    " >/dev/null
 }
 
 enable_hidden_api_policy() {
-    adb -s "${emulator_serial}" shell settings put global hidden_api_policy_pre_p_apps 1
-    adb -s "${emulator_serial}" shell settings put global hidden_api_policy_p_apps 1
-    adb -s "${emulator_serial}" shell settings put global hidden_api_policy 1
+    adb -s "${emulator_serial}" shell "
+        settings put global hidden_api_policy_pre_p_apps 1 &&
+        settings put global hidden_api_policy_p_apps 1 &&
+        settings put global hidden_api_policy 1
+    " >/dev/null
 }
 
 kvm_preflight() {

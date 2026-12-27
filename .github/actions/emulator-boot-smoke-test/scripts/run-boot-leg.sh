@@ -72,6 +72,37 @@ if grep -q "Downloading Android CLI" "$output_log"; then
     exit 1
 fi
 
+installed_packages=$(docker exec "$container_name" adb shell pm list packages)
+package_count=$(grep -c '^package:' <<<"$installed_packages" || true)
+if ((package_count == 0)); then
+    echo "ERROR: 'adb shell pm list packages' returned no 'package:' entries:" >&2
+    echo "$installed_packages" >&2
+    dump_diagnostics "$container_name"
+    exit 1
+fi
+
+emulator_logs=$(docker exec "$container_name" cat /tmp/android-emulator/emulator.log 2>&1 || true)
+log_verification_failed=0
+
+error_lines=$(grep -E '^ERROR' <<<"$emulator_logs" || true)
+if [[ -n "$error_lines" ]]; then
+    echo "ERROR: Emulator logs contain lines starting with 'ERROR':" >&2
+    echo "$error_lines" >&2
+    log_verification_failed=1
+fi
+
+ram_increase_lines=$(grep -F 'Increasing RAM size to' <<<"$emulator_logs" || true)
+if [[ -n "$ram_increase_lines" ]]; then
+    echo "ERROR: Emulator increased the configured RAM size. Check EMULATOR_RAM_MB / AVD RAM:" >&2
+    echo "$ram_increase_lines" >&2
+    log_verification_failed=1
+fi
+
+if ((log_verification_failed != 0)); then
+    dump_diagnostics "$container_name"
+    exit 1
+fi
+
 docker exec "$container_name" emulator-tools stop
 rm -f "$output_log"
-echo "Boot leg OK for $container_name (API $api_level)"
+echo "Boot leg OK for $container_name (API $api_level, $package_count packages)"

@@ -4,7 +4,7 @@
 # VARIANT selects the published stage (emulator|maestro); global-scope on purpose — only global args are visible to FROM expansion
 ARG VARIANT=emulator
 
-FROM g00fy2/alpaquita-android:android-37.2-jdk26-v2026.12.1@sha256:7b7c12fac1066bf8b5ffeab30673232060d1a2b5073a91f473e5a9bd55adaa91 AS emulator
+FROM g00fy2/alpaquita-android:android-37.2-jdk27-v2026.13.5@sha256:175fb7baf7eda73b7219ca5eb4cfc3533a2dc3bc4e0c03e9334947e4e5c6f5a7 AS emulator
 
 ARG ANDROID_EMULATOR_VERSION
 ARG API_LEVEL=34
@@ -18,7 +18,7 @@ ARG LCD_WIDTH=1080
 ARG RAM_MB=4096
 
 LABEL org.opencontainers.image.description="Alpaquita Android CI image with a hardware-accelerated Android emulator baked in." \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.licenses="MIT AND LicenseRef-Android-SDK" \
       org.opencontainers.image.source="https://github.com/nilsjr/alpaquita-android-emulator" \
       org.opencontainers.image.title="Alpaquita Android Emulator"
 

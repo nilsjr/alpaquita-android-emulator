@@ -16,11 +16,20 @@ list_installed_packages() {
 }
 
 get_sdk_components() {
-    list_installed_packages | awk -F '|' '{ printf "| %s | %s | %s |\n", $1, $2, $3 }' | sort
+    local output
+    output=$(list_installed_packages | awk -F '|' '{ printf "| %s | %s | %s |\n", $1, $2, $3 }' | sort)
+
+    if [[ -z "$output" ]]; then
+        echo "Error: No installed SDK components found or unable to parse sdkmanager output." >&2
+        return 1
+    fi
+
+    echo "$output"
 }
 
 get_apk_packages() {
-    docker run --rm "$image" apk info -v 2>/dev/null |
+    local output
+    output=$(docker run --rm "$image" apk info -v 2>/dev/null |
         awk '
         /^WARNING:/ { next }
         /^[a-zA-Z0-9]/ {
@@ -28,7 +37,14 @@ get_apk_packages() {
             sub(/-[0-9].*$/, "", pkg);
             ver=substr(full, length(pkg) + 2);
             printf "| %s | %s |\n", pkg, ver
-        }' | sort
+        }' | sort)
+
+    if [[ -z "$output" ]]; then
+        echo "Error: No installed apk packages found or unable to parse apk output." >&2
+        return 1
+    fi
+
+    echo "$output"
 }
 
 # Authoritative install version, straight from the SDK package's own metadata — the
