@@ -43,12 +43,13 @@ This repository maintains a specialized, high-performance Docker image designed 
   * **Alphanumeric Sorting:** Sort multi-line arguments (e.g., packages in `apt-get install`, labels, or environment variables) alphanumerically to avoid duplicates and improve PR readability.
   * **Atomic RUN Commands:** Always combine `update` and `install` instructions (e.g., `apt-get update && apt-get install -y --no-install-recommends ...`) to prevent caching issues.
   * **Minimalism:** Use `--no-install-recommends` for all package managers and clean up caches (e.g., `rm -rf /var/lib/apt/lists/*`) within the same `RUN` layer.
+  * **Stage Hygiene:** Remove build-only artifacts and unused binaries (e.g., Qt GUI libraries, non-x86_64/non-headless QEMU engines) in the same `RUN` layer or stage that produces them; a later `rm` does not shrink earlier layers.
 * **Robust Execution:**
   * **Pipefail:** Prepend `set -o pipefail` to all `RUN` instructions involving pipes (`|`) to ensure build failures if any command in the chain fails.
   * **Exec Form:** Use the **JSON Array/Exec Form** (`["executable", "param"]`) for `ENTRYPOINT` and `CMD` to ensure proper signal handling (PID 1).
 * **Environment & Pathing:**
   * **Workdir:** Always use absolute paths for `WORKDIR`. Avoid using `RUN cd ...`.
-  * **Allocators:** `mimalloc` must be preloaded via `LD_PRELOAD` to optimize tool performance.
+  * **Allocators:** `mimalloc` must be preloaded via `LD_PRELOAD` to optimize Gradle/Kotlin tool performance; clear `LD_PRELOAD=''` when launching the emulator/qemu process.
 * **Compression:** Use `zstd` (level 9) with `force-compression=true` for registry exports.
 
 # Formatting & Tooling
@@ -120,9 +121,9 @@ below are additive and specific to the emulator/Maestro surface. This section st
   image may compile against a newer platform before Google publishes a bootable ATD system image
   (`google_atd`) for it. The ATD default is what every API level is built with, so it sets the ceiling:
   `EMULATOR_API_LEVELS` in `versions.env` must never list an API level without a published `google_atd`
-  x86_64 image. As of 2026-10 that ceiling is **API 37** (`android-37.0`).
+  x86_64 image. As of 2026-12 that ceiling is **API 37** (`android-37.2`).
 * List each level the way Google names its system image: from API 37 on that includes the minor version
-  (`37.0`), which flows into the image tag (`android-37.0-emulator`). Anything comparing against the
+  (`37.2`), which flows into the image tag (`android-37.2-emulator`). Anything comparing against the
   device's `ro.build.version.sdk` must strip it back to the major.
 * CI asserts this via the `emulator-version-fetcher` action instead of assuming it, so a level Google has
   not published yet fails the build up front rather than relying on a stale comment.

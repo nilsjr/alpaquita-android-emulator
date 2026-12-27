@@ -88,12 +88,16 @@ build_emulator_args() {
         -port 5554
         -gpu "${GPU_MODE}"
         -cores "${EMULATOR_CORES}"
+        -camera-back none
+        -camera-front none
         -skip-adb-auth
         -no-audio
         -no-boot-anim
+        -no-metrics
+        -no-snapshot
         -no-window
-        -no-snapshot-save
     )
+    [ "${EMULATOR_REQUIRE_KVM}" != "false" ] && emulator_args+=(-accel on)
     [ -n "${EMULATOR_RAM_MB:-}" ] && emulator_args+=(-memory "${EMULATOR_RAM_MB}")
     [ "${EMULATOR_WIPE_DATA}" = "true" ] && emulator_args+=(-wipe-data)
     [ -n "${EMULATOR_LOCALE:-}" ] && emulator_args+=(-change-locale "${EMULATOR_LOCALE}")

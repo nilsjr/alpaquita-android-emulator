@@ -104,17 +104,17 @@
     ],
     customDatasources: {
         // Resolves the emulator revision (major.minor.micro) of the package tied to the
-        // STABLE channel in Google's repository XML, mirroring the emulator-version-fetcher
-        // action: resolve the stable channel id, then scan every
-        // <remotePackage path="emulator"> ... </remotePackage> block and read the first
-        // <major>/<minor>/<micro> inside it (later ones belong to <dependencies>).
-        // Working per block instead of at fixed line offsets keeps the lookup stable when
-        // Google adds, removes or reorders elements inside a package.
+        // STABLE channel (channel-0) in Google's repository XML by splitting on
+        // <remotePackage path= and reading only inside <revision>...</revision>.
         android_emulator_version: {
             defaultRegistryUrlTemplate: 'https://dl.google.com/android/repository/repository2-3.xml',
             format: 'plain',
             transformTemplates: [
-                "($lines := releases.version; $numbered := $lines#$i.{\"index\": $i, \"line\": $}; $stableChannelLine := $numbered[$contains(line, '>stable</channel>')][0].line; $stableChannelId := $stableChannelLine ? $replace($stableChannelLine, /.*<channel id=\"([^\"]+)\">.*/, \"$1\") : 'channel-0'; $packageEnds := [$numbered[$contains(line, '</remotePackage>')].index]; $revisionPart := function($block, $tag) { ($tagLine := $block[$contains($, '<' & $tag & '>')][0]; $tagLine ? $replace($tagLine, /.*>([0-9]+)<.*/, \"$1\") : '0') }; $stableVersions := [$numbered[$contains(line, 'remotePackage path=\"emulator\"')].index.($start := $; $end := $min($packageEnds[$ > $start]); $block := $numbered[index > $start and index < $end].line; $count($block[$contains($, '<channelRef ref=\"' & $stableChannelId & '\"/>')]) > 0 ? $revisionPart($block, 'major') & '.' & $revisionPart($block, 'minor') & '.' & $revisionPart($block, 'micro'))]; $count($stableVersions) > 0 ? {\"releases\": [{\"version\": $stableVersions[0]}]} : {\"releases\": []})",
+                'releases.version',
+                '$split($join($, " "), "<remotePackage path=")',
+                '$filter($, function($b) { $contains($b, /^"emulator"/) and $contains($b, /channelRef ref="channel-0"/) })',
+                '$map($, function($b) { ( $rev := $substringBefore($substringAfter($b, "<revision>"), "</revision>"); $part := function($tag) { $substringBefore($substringAfter($rev, "<" & $tag & ">"), "</" & $tag & ">") }; $part("major") & "." & $part("minor") & "." & $part("micro") ) })',
+                '{"releases": [ $map($, function($v) { {"version": $v} }) ]}',
             ],
         },
     },

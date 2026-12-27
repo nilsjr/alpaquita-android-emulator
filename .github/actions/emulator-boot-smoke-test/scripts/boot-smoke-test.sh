@@ -20,6 +20,15 @@ image_type=$3
 locale="de-DE"
 overall_result=0
 
+if [[ ! -e /dev/kvm ]]; then
+    echo "ERROR: /dev/kvm is missing on this host. KVM must be enabled and passed through to the runner." >&2
+    exit 1
+fi
+if [[ ! -w /dev/kvm ]]; then
+    echo "ERROR: /dev/kvm is not writable for the current user. Check group membership (e.g. the kvm group)." >&2
+    exit 1
+fi
+
 echo "::group::Boot leg (root)"
 if "$script_dir/run-boot-leg.sh" "$image" "$api_level" "$image_type" "emulator-boot-root"; then
     echo "Root leg passed."

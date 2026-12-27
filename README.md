@@ -44,27 +44,26 @@ upstream image — the Java/Kotlin build story (JDK, `mimalloc`, GID 0, `ANDROID
 ## Image matrix & tag scheme
 
 The matrix is **API level × system image type × variant**, capped at the highest API level Google has
-published a `google_atd` system image for — currently **API 37** (`android-37.0`). The emulator's
+published a `google_atd` system image for — currently **API 37** (`android-37.2`). The emulator's
 system-image API level and the base image's compile-time platform API level are independent; do not
 confuse the two.
 
 | API | Why it's in the matrix | Default system image |
 | :-- | :--- | :--- |
-| **37.0** | Highest bootable level today; catches new-platform behavior early; receives the `latest` tag. | `google_atd` |
+| **37.2** | Highest bootable level today; catches new-platform behavior early; receives the `latest` tag. | `google_atd` |
 | **36** | Previous platform release, for apps that have not moved their `targetSdk` to 37 yet. | `google_atd` |
 | **34** | Continuity with the current production baseline (`api-34`); the baseline-profile generation level. | `google_atd` (an `aosp_atd` build is also produced for the baseline-profile job) |
 
 `EMULATOR_API_LEVELS` in [`versions.env`](versions.env) is the single source of truth for the published
 API levels; its first (leftmost) entry is the one that receives `latest`. Entries are spelled the way
-Google names the system image, so API 37 is `37.0` (tag `android-37.0-emulator`) while older levels are
+Google names the system image, so API 37 is `37.2` (tag `android-37.2-emulator`) while older levels are
 plain integers (`android-36-emulator`).
 
 Every API level is also published with the `google_apis` system image (`SYSTEM_IMAGE_TYPE_LEGACY`), tagged
 with a `-google-apis` suffix, for the `maestro` variant only. ATD images ship without Chrome, so anything
 that opens the system browser — Custom Tabs, OAuth/OIDC logins via AppAuth — fails there with no activity to
 handle the `https` intent. Use the `-google-apis` tags for those flows; the boot smoke test asserts Chrome is
-installed on them. API 37.0 is skipped for now: its `google_apis` emulator intermittently hangs when
-switching locale, so the newest `-google-apis` tag is API 36.
+installed on them.
 
 | Tag pattern | Rolling / immutable | Meaning |
 | :--- | :--- | :--- |
@@ -73,7 +72,7 @@ switching locale, so the newest `-google-apis` tag is API 36.
 | `android-<api>-emulator-v<year>.<rel>.<patch>` | **immutable** | Pin this in production/CI pipelines. |
 | `android-<api>-emulator-maestro-v<year>.<rel>.<patch>` | **immutable** | Same, plus Maestro. |
 | `android-<api>-emulator-google-apis-maestro[-v<year>.<rel>.<patch>]` | as above | The Maestro tags, built on `google_apis` instead of `google_atd` (includes Chrome). |
-| `latest` | rolling | API 37 (`android-37.0`), `google_atd`, `emulator` variant. |
+| `latest` | rolling | API 37 (`android-37.2`), `google_atd`, `emulator` variant. |
 
 Docker Hub namespace: **`nilsjrfn/alpaquita-android-emulator`** (GHCR is not used for this image — the
 production cluster's pull-through mirror resolves the Docker Hub path).
@@ -144,7 +143,7 @@ All of these are set as `ENV` in the image (with the defaults below) and are ove
 | :--- | :--- | :--- |
 | `ADB_EXPOSE` | `false` | Forward ADB (`5555`) and the console (`5554`) via `socat` from the container's own network address — only needed for the sidecar pattern (see above). |
 | `ANDROID_AVD_HOME` | `/opt/android/avd` | Where the baked AVD lives. Technically overridable, but never should be — see [Kubernetes guidance](#kubernetes-guidance) for why. |
-| `API_LEVEL` | *(baked per tag, e.g. `37.0`, `36` or `34`)* | The system-image API level this tag was built for. Informational; not meant to be changed at runtime. |
+| `API_LEVEL` | *(baked per tag, e.g. `37.2`, `36` or `34`)* | The system-image API level this tag was built for. Informational; not meant to be changed at runtime. |
 | `EMULATOR_AVD_NAME` | `android-ci` | Name of the AVD `emulator-tools` boots. |
 | `EMULATOR_BOOT_TIMEOUT` | `600` (seconds) | Deadline for `emulator-tools wait-ready`; exits non-zero and dumps the last 50 log lines on timeout. |
 | `EMULATOR_CORES` | `4` (baked from the `CORES` build arg) | vCPUs passed to `emulator -cores`. |
@@ -255,9 +254,10 @@ Be upfront about this: each tag carries a full Android system image (~1–1.5 GB
 and its libraries (~500 MB), on top of upstream's own layers. Expect **2.5–4 GB uncompressed** per tag,
 versus upstream's ~340 MB compressed base. That is inherent to shipping an emulator, not a defect to
 chase away. Mitigations actually taken: ATD system images by default (far smaller and faster-booting than
-`google_apis`), `zstd` level 9 compression, exactly one API level per tag (never bundling several), and
-cleaning up `.temp` / `.downloadIntermediates` / `.patches` / SDK caches inside the same `RUN` layer that
-creates them.
+`google_apis`), `zstd` level 9 compression, exactly one API level per tag (never bundling several),
+stripping unused Qt GUI libraries and non-x86_64/non-headless QEMU binaries, and cleaning up
+`.temp` / `.downloadIntermediates` / `.patches` / SDK caches inside the same `RUN` layer that creates
+them.
 
 ## FAQ
 

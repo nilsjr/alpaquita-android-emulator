@@ -53,7 +53,20 @@ set +o pipefail
 yes | sdkmanager --licenses
 set -o pipefail
 
-sdkmanager --install "emulator" "${system_image_package}" --channel=0
+for i in {1..5}; do
+    if sdkmanager --install "emulator" "${system_image_package}" --channel=0; then
+        break
+    fi
+
+    if [ "$i" -eq 5 ]; then
+        echo "ERROR: SDK download failed after 5 attempts." >&2
+        exit 1
+    fi
+
+    wait_time=$((i * 5))
+    echo "WARNING: Download failed. Attempt $i of 5... Retrying in ${wait_time}s." >&2
+    sleep "$wait_time"
+done
 
 installed_emulator_version=$(grep "Pkg.Revision" "${ANDROID_HOME}/emulator/source.properties" | cut -d'=' -f2)
 if [ "${installed_emulator_version}" != "${expected_emulator_version}" ]; then
@@ -91,12 +104,19 @@ if [ ! -d "${ANDROID_USER_HOME}/bin" ] || [ ! -d "${ANDROID_USER_HOME}/cli" ]; t
     exit 1
 fi
 android-tools disable-metrics
+touch "${ANDROID_USER_HOME}/emu-update-last-check.ini"
 
-# Cleanup (same layer as the installs above, alphanumerically sorted).
+# Cleanup and headless footprint pruning (same layer as installs, alphanumerically sorted).
+# emulator-tools always launches with -no-window on x86_64, so Qt and other QEMU engines are unused.
 rm -rf \
     "${ANDROID_HOME}/.downloadIntermediates" \
     "${ANDROID_HOME}/.patches" \
     "${ANDROID_HOME}/.temp" \
+    "${ANDROID_HOME}/emulator/lib64/qt" \
+    "${ANDROID_HOME}"/emulator/qemu/linux-x86_64/qemu-system-aarch64* \
+    "${ANDROID_HOME}"/emulator/qemu/linux-x86_64/qemu-system-armel* \
+    "${ANDROID_HOME}"/emulator/qemu/linux-x86_64/qemu-system-i386* \
+    "${ANDROID_HOME}/emulator/qemu/linux-x86_64/qemu-system-x86_64" \
     "${ANDROID_USER_HOME}/cache"
 
 chgrp -R 0 "${ANDROID_HOME}" "${android_user_state_dir}" "${ANDROID_AVD_HOME}"
